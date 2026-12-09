@@ -2,27 +2,14 @@
 import { View, Text, Pressable, ScrollView, StyleSheet, Image } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { BottomNav } from '@/components/bottom-nav';
+import { useRouter} from "expo-router";
+import { ProfileItem } from '@/components/profile-item';
 
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
-
-interface ProfileMenuItemProps {
-    icon: IconName;
-    label: string;
-}
-
-function ProfileMenuItem({ icon, label }: ProfileMenuItemProps) {
-    return (
-        <Pressable style={styles.menuItem}>
-            <View style={styles.iconBox}>
-                <MaterialIcons name={icon} size={20} color="#164CD7" />
-            </View>
-            <Text style={styles.menuLabel}>{label}</Text>
-            <MaterialIcons name="chevron-right" size={20} color="#9CA3AF" />
-        </Pressable>
-    );
-}
 
 export default function ProfileScreen() {
+
+    const router = useRouter();
+
     return (
         <View style={styles.screen}>
             <ScrollView
@@ -39,7 +26,7 @@ export default function ProfileScreen() {
                     <View style={styles.userInfoRow}>
                         {/* Заглушка аватара */}
                         <Image
-                            source={{ uri: 'https://placehold.co/57x57/EAF0FF/164CD7?text=A' }}
+                            source={require('../../assets/images/logo_boobking.png')}
                             style={styles.avatar}
                         />
                         <View style={styles.userTexts}>
@@ -55,16 +42,17 @@ export default function ProfileScreen() {
 
                 {/* Меню настроек */}
                 <View style={styles.settingsCard}>
-                    <ProfileMenuItem icon="favorite-border" label="Избранные отели" />
+
+                    <ProfileItem icon="notifications-none" label="Уведомления" />
+                    {/* Линия-делитель */}
                     <View style={styles.divider} />
 
-                    <ProfileMenuItem icon="notifications-none" label="Уведомления" />
-                    <View style={styles.divider} />
-
-                    <ProfileMenuItem icon="calendar-today" label="Мои бронирования" />
-                    <View style={styles.divider} />
-
-                    <ProfileMenuItem icon="star-border" label="Мои отзывы" />
+                    {/* Мои отзывы */}
+                    <ProfileItem
+                        icon="star-border"
+                        label="Мои отзывы"
+                        onPress={() => router.push('/my_reviews')}
+                    />
                 </View>
 
                 {/* Кнопка Выйти */}
