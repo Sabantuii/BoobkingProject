@@ -1,290 +1,193 @@
-import { ScrollView, StyleSheet, TextInput, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// src/app/registration.tsx
+import { useState } from 'react';
+import {View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet} from 'react-native';
 import { Link } from 'expo-router';
-
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useRegistration } from '@/hooks/use-registration';
 
 export default function RegistrationScreen() {
     const {
-        form,
-        setLogin,
-        setEmail,
-        setPassword,
-        setFio,
-        setHousingType,
-        setWifi,
-        setParking,
-        errors,
-        isLoading,
+        form, isLoading,
+        setLogin, setEmail, setPassword, setFio,
         handleSubmit,
     } = useRegistration();
 
+    const [passwordVisible, setPasswordVisible] = useState(false);
+
     return (
-        <ThemedView style={styles.container}>
-            <SafeAreaView style={styles.safeArea}>
-                <ScrollView
-                    contentContainerStyle={styles.scrollContent}
-                    keyboardShouldPersistTaps="handled"
+        <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+
+            {/* Шапка: лого + название */}
+            <View style={styles.header}>
+                <Image source={require('../../assets/images/logo_boobking.png')} style={styles.logo} />
+                <Text style={styles.appName}>Место</Text>
+            </View>
+
+            <View style={styles.formContainer}>
+                <Text style={styles.title}>Регистрация</Text>
+                <Text style={styles.subtitle}>
+                    Создайте аккаунт, чтобы сохранять отели и управлять бронированиями.
+                </Text>
+
+                {/* Логин */}
+                <Text style={styles.label}>Логин</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Придумайте логин"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    value={form.login}
+                    onChangeText={setLogin}
+                />
+
+                {/* Email/Телефон */}
+                <Text style={[styles.label, styles.mt]}>Email/Телефон</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Введите email или телефон"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={form.email}
+                    onChangeText={setEmail}
+                />
+
+                {/* Пароль (подписи раньше не было — добавлена под макет) */}
+                <Text style={[styles.label, styles.mt]}>Пароль</Text>
+                <View style={styles.passwordContainer}>
+                    <TextInput
+                        style={styles.passwordInput}
+                        placeholder="Не менее 8 символов"
+                        placeholderTextColor="#9CA3AF"
+                        autoCapitalize="none"
+                        secureTextEntry={!passwordVisible}
+                        value={form.password}
+                        onChangeText={setPassword}
+                    />
+                    <Pressable
+                        style={styles.eyeButton}
+                        onPress={() => setPasswordVisible(v => !v)}
+                    >
+                        <MaterialIcons
+                            name={passwordVisible ? 'visibility' : 'visibility-off'}
+                            size={22}
+                            color="#9CA3AF"
+                        />
+                    </Pressable>
+                </View>
+
+                {/* ФИО */}
+                <Text style={[styles.label, styles.mt]}>ФИО</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Введите фамилию, имя и отчество"
+                    placeholderTextColor="#9CA3AF"
+                    value={form.fio}
+                    onChangeText={setFio}
+                />
+
+                {/* Кнопка */}
+                <Pressable
+                    style={[styles.button, isLoading && styles.buttonDisabled]}
+                    onPress={handleSubmit}
+                    disabled={isLoading}
                 >
-                    {/* Заголовок */}
-                    <ThemedView style={styles.header}>
-                        <ThemedText type="title" style={styles.title}>
-                            Регистрация
-                        </ThemedText>
-                        <ThemedText type="small" style={styles.subtitle} themeColor="textSecondary">
-                            Создайте аккаунт, чтобы сохранять отели и управлять бронированиями.
-                        </ThemedText>
-                    </ThemedView>
+                    <Text style={styles.buttonText}>Зарегистрироваться</Text>
+                </Pressable>
 
-                    {/* Форма */}
-                    <ThemedView style={styles.formContainer}>
-                        <ThemedText type="small" style={styles.label}>Логин</ThemedText>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Придумайте логин"
-                            placeholderTextColor="#999"
-                            value={form.login}
-                            onChangeText={setLogin}
-                        />
-
-                        <ThemedText type="small" style={[styles.label, styles.mt]}>
-                            Email/Телефон
-                        </ThemedText>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Введите email или телефон"
-                            placeholderTextColor="#999"
-                            keyboardType="email-address"
-                            value={form.email}
-                            onChangeText={setEmail}
-                        />
-
-                        <ThemedText type="small" style={[styles.label, styles.mt]}>
-                            Пароль
-                        </ThemedText>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Не менее 8 символов"
-                            placeholderTextColor="#999"
-                            secureTextEntry
-                            value={form.password}
-                            onChangeText={setPassword}
-                        />
-
-                        <ThemedText type="small" style={[styles.label, styles.mt]}>
-                            ФИО
-                        </ThemedText>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Введите фамилию, имя и отчество"
-                            placeholderTextColor="#999"
-                            value={form.fio}
-                            onChangeText={setFio}
-                        />
-
-                        {/* Блок Предпочтения */}
-                        <ThemedView style={styles.preferencesBox}>
-                            <ThemedText type="small" style={styles.preferencesTitle}>
-                                Предпочтения
-                            </ThemedText>
-                            <ThemedText type="small" themeColor="textSecondary">
-                                Тип жилья
-                            </ThemedText>
-                            <ThemedView style={styles.toggleRow}>
-                                <Pressable
-                                    style={[
-                                        styles.toggleButton,
-                                        form.housingType === 'hotel' && styles.toggleActive,
-                                    ]}
-                                    onPress={() => setHousingType('hotel')}
-                                >
-                                    <ThemedText type="small" style={styles.toggleText}>
-                                        Отель
-                                    </ThemedText>
-                                </Pressable>
-                                <Pressable
-                                    style={[
-                                        styles.toggleButton,
-                                        form.housingType === 'apartments' && styles.toggleActive,
-                                    ]}
-                                    onPress={() => setHousingType('apartments')}
-                                >
-                                    <ThemedText type="small" style={styles.toggleText}>
-                                        Апартаменты
-                                    </ThemedText>
-                                </Pressable>
-                            </ThemedView>
-
-                            <ThemedView style={styles.checkboxRow}>
-                                <Pressable style={styles.checkbox} onPress={() => setWifi(!form.wifi)}>
-                                    {form.wifi && <ThemedView style={styles.checkIcon} />}
-                                </Pressable>
-                                <ThemedText type="small" style={styles.checkboxLabel}>
-                                    Wi-Fi
-                                </ThemedText>
-                                <Pressable
-                                    style={styles.checkbox}
-                                    onPress={() => setParking(!form.parking)}
-                                >
-                                    {form.parking && <ThemedView style={styles.checkIcon} />}
-                                </Pressable>
-                                <ThemedText type="small" style={styles.checkboxLabel}>
-                                    Парковка
-                                </ThemedText>
-                            </ThemedView>
-                        </ThemedView>
-
-                        {/* Кнопка */}
-                        <Pressable
-                            style={[styles.button, isLoading && styles.buttonDisabled]}
-                            onPress={handleSubmit}
-                            disabled={isLoading}
-                        >
-                            <ThemedText type="title" style={styles.buttonText}>
-                                Зарегистрироваться
-                            </ThemedText>
-                        </Pressable>
-
-                        {/* Ссылка на вход */}
-                        <ThemedView style={styles.loginRow}>
-                            <ThemedText type="small" themeColor="textSecondary">
-                                Уже есть аккаунт?{' '}
-                                <Link href={'/login' as any}>
-                                    <ThemedText type="small" themeColor="text" style={styles.linkText}>
-                                        Войти
-                                    </ThemedText>
-                                </Link>
-                            </ThemedText>
-                        </ThemedView>
-                    </ThemedView>
-                </ScrollView>
-            </SafeAreaView>
-        </ThemedView>
+                {/* Ссылка на вход */}
+                <View style={styles.loginRow}>
+                    <Text style={styles.linkText}>
+                        Уже есть аккаунт?{' '}
+                        <Link href="/login">
+                            <Text style={styles.linkBold}>Войти</Text>
+                        </Link>
+                    </Text>
+                </View>
+            </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    safeArea: {
-        flex: 1,
-    },
-    scrollContent: {
-        flexGrow: 1,
-    },
-    header: {
-        alignItems: 'center',
-        paddingHorizontal: Spacing.four,
-        paddingTop: Spacing.two,
-        paddingBottom: Spacing.six,
-    },
-    title: {
-        fontSize: 32,
-        fontWeight: 'bold',
-        textAlign: 'center',
-        marginBottom: Spacing.two,
-    },
-    subtitle: {
-        textAlign: 'center',
-        maxWidth: 300,
-    },
-    formContainer: {
-        paddingHorizontal: Spacing.four,
-        gap: Spacing.three,
-    },
-    label: {
-        marginBottom: Spacing.half,
-    },
-    mt: {
-        marginTop: Spacing.two,
-    },
+    screen: {flex: 1, backgroundColor: '#F5F5F7'},
+    content: {paddingHorizontal: 24, paddingTop: 48, paddingBottom: 40},
+
+    header: {flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20},
+    logo: {width: 48, height: 48, borderRadius: 14},
+    appName: {fontSize: 24, fontWeight: '700', color: '#111827'},
+
+    formContainer: {width: '100%'},
+    title: {fontSize: 30, fontWeight: '700', color: '#111827', marginBottom: 8},
+    subtitle: {fontSize: 15, color: '#6B7280', marginBottom: 24, lineHeight: 21},
+
+    label: {fontSize: 15, fontWeight: '700', color: '#111827', marginBottom: 8},
+    mt: {marginTop: 16},
+
     input: {
-        backgroundColor: '#F0F0F3',
-        paddingHorizontal: Spacing.three,
-        paddingVertical: Spacing.three,
-        borderRadius: Spacing.two,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderRadius: 12,
+        paddingHorizontal: 16,
         fontSize: 16,
+        color: '#111827',
         height: 56,
-        color: '#000',
     },
+
+    passwordContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderRadius: 12,
+    },
+    passwordInput: {flex: 1, paddingLeft: 16, fontSize: 16, color: '#111827', height: 56},
+    eyeButton: {width: 48, height: 56, alignItems: 'center', justifyContent: 'center'},
+
     preferencesBox: {
-        backgroundColor: '#F0F0F3',
-        borderRadius: Spacing.three,
-        padding: Spacing.four,
-        marginTop: Spacing.two,
-        gap: Spacing.three,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderRadius: 16,
+        padding: 20,
+        marginTop: 24,
     },
-    preferencesTitle: {
-        fontWeight: 'bold',
-    },
-    toggleRow: {
-        flexDirection: 'row',
-        gap: Spacing.two,
-    },
+    preferencesTitle: {fontSize: 17, fontWeight: '700', color: '#111827', marginBottom: 12},
+    preferencesSubtitle: {fontSize: 14, color: '#6B7280', marginBottom: 8},
+
+    toggleRow: {flexDirection: 'row', gap: 12, marginBottom: 16},
     toggleButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: Spacing.three,
-        paddingVertical: Spacing.one,
-        borderRadius: Spacing.two,
-        backgroundColor: '#ffffff',
+        paddingHorizontal: 16, paddingVertical: 10,
+        borderRadius: 10, backgroundColor: '#FFFFFF',
+        borderWidth: 1, borderColor: '#E5E7EB',
     },
-    toggleActive: {
-        backgroundColor: '#208AEF',
-    },
-    toggleText: {
-        marginLeft: Spacing.one,
-    },
-    checkboxRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.three,
-        flexWrap: 'wrap',
-    },
+    toggleActive: {backgroundColor: '#EFF6FF', borderColor: '#208AEF'},
+    toggleText: {fontSize: 14, fontWeight: '600', color: '#374151'},
+    toggleActiveText: {color: '#208AEF'},
+
+    checkboxRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+    checkboxItem: {flexDirection: 'row', alignItems: 'center', gap: 8},
     checkbox: {
-        width: 20,
-        height: 20,
-        borderRadius: 4,
-        borderWidth: 2,
-        borderColor: '#000',
-        justifyContent: 'center',
-        alignItems: 'center',
+        width: 22, height: 22, borderRadius: 6,
+        borderWidth: 2, borderColor: '#9CA3AF',
+        alignItems: 'center', justifyContent: 'center',
     },
-    checkboxLabel: {
-        marginLeft: Spacing.one,
-        marginRight: Spacing.four,
-    },
-    checkIcon: {
-        width: 10,
-        height: 10,
-        backgroundColor: '#208AEF',
-        borderRadius: 2,
-    },
+    // залитый синий квадрат, как в макете
+    checkboxActive: {backgroundColor: '#208AEF', borderColor: '#208AEF'},
+    checkIconText: {color: '#FFFFFF', fontSize: 14, fontWeight: '700', lineHeight: 16},
+    checkboxLabel: {fontSize: 15, color: '#111827'},
+
     button: {
-        backgroundColor: '#208AEF',
-        borderRadius: Spacing.three,
-        paddingVertical: Spacing.three,
-        alignItems: 'center',
-        marginTop: Spacing.four,
+        backgroundColor: '#208AEF', borderRadius: 12,
+        paddingVertical: 16, alignItems: 'center', marginTop: 24,
     },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
-    buttonText: {
-        color: '#ffffff',
-        fontWeight: 'bold',
-        fontSize: 16,
-    },
-    loginRow: {
-        alignItems: 'center',
-        marginTop: Spacing.three,
-        gap: Spacing.one,
-    },
-    linkText: {
-        fontWeight: '600',
-    },
+    buttonDisabled: {opacity: 0.6},
+    buttonText: {color: '#FFFFFF', fontSize: 16, fontWeight: '600'},
+
+    loginRow: {alignItems: 'center', marginTop: 20},
+    linkText: {fontSize: 15, color: '#6B7280'},
+    linkBold: {fontSize: 15, color: '#208AEF', fontWeight: '700'},
+
 });

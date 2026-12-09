@@ -1,16 +1,18 @@
-import { View, type ViewProps } from 'react-native';
+// src/components/themed-view.tsx
+import { View, ViewProps, useColorScheme } from 'react-native';
 
-import { ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+export function ThemedView(props: ViewProps) {
+  const colorScheme = useColorScheme(); // 'light' | 'dark' | null
+  const isDark = colorScheme === 'dark';
 
-export type ThemedViewProps = ViewProps & {
-  lightColor?: string;
-  darkColor?: string;
-  type?: ThemeColor;
-};
-
-export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
-  const theme = useTheme();
-
-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+  // Простой пример: меняем фон в зависимости от темы
+  return (
+      <View
+          {...props}
+          style={[
+            { backgroundColor: isDark ? '#1f1f1f' : '#ffffff' },
+            props.style,
+          ]}
+      />
+  );
 }
