@@ -19,7 +19,7 @@ export default function LoginScreen() {
     const handleLogin = () => {
         // Здесь потом будет валидация и запрос к БД
         // Пока просто переход:
-        router.push('/searchHostel');
+        router.push('/search_hostel');
     };
     return (
         <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

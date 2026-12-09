@@ -88,7 +88,7 @@ export default function SearchScreen() {
 
                     <Pressable
                         style={styles.findButton}
-                        onPress={() => Alert.alert('Поиск', `Ищем отели в ${city} на ${dates}`)}
+                        onPress={() => router.push("/result_search")}
                     >
                         <MaterialIcons name="search" size={18} color="#FFFFFF" />
                         <Text style={styles.findButtonText}>Найти отели</Text>
@@ -100,7 +100,10 @@ export default function SearchScreen() {
             <View style={styles.bottomBar}>
                 <View style={styles.tabs}>
                     {/* Поиск — активный */}
-                    <Pressable style={styles.tabItem} onPress={() => router.push('/search')}>
+                    <Pressable
+                        style={styles.tabItem}
+                        onPress={() => router.push('/result_search')}
+                    >
                         <View style={styles.activeTabIcon}>
                             <MaterialIcons name="search" size={20} color="#164CD7" />
                         </View>
