@@ -3,9 +3,10 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { RatingBadge } from '@/components/rating-badge';
-import { TagChip } from '@/components/tag-chip';
 import { RoomCard } from '@/components/room-card';
 import { PhotoCarousel } from '@/components/photo-carousel';
+import { PrimaryButton } from "@/components/primary-button";
+import {push} from "expo-router/build/global-state/router";
 
 const PHOTOS = [
     require('../../assets/images/hostel1.png'),
@@ -100,6 +101,11 @@ export default function HotelScreen() {
                         <Text style={styles.allReviewsText}>Смотреть все отзывы</Text>
                     </Pressable>
                 </View>
+
+                <PrimaryButton
+                    title={"Забронировать"}
+                    onPress={() => router.push("/make_booking")}
+                />
             </ScrollView>
 
             {/* Home indicator */}
