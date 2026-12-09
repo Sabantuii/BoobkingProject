@@ -30,7 +30,7 @@ const ROOMS = [
     },
 ];
 
-const AMENITIES = ['Wi-Fi', 'Парковка', 'Завтрак'];
+
 
 export default function HotelScreen() {
     const router = useRouter();
@@ -69,11 +69,6 @@ export default function HotelScreen() {
                         Тихий бутик-отель на набережной, в десяти минутах пешком от Невского проспекта.
                     </Text>
 
-                    <View style={styles.chipsRow}>
-                        {AMENITIES.map(tag => (
-                            <TagChip key={tag} label={tag} />
-                        ))}
-                    </View>
                 </View>
 
                 {/* Доступные номера */}

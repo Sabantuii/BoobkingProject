@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ImageBackground, Alert, Image } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router'; // ← вместо Link
+import { useRouter } from 'expo-router';
+import { BottomNav } from '@/components/bottom-nav'; // ← Импортируем наше меню
 
 export default function SearchScreen() {
     const router = useRouter();
@@ -88,7 +89,7 @@ export default function SearchScreen() {
 
                     <Pressable
                         style={styles.findButton}
-                        onPress={() => router.push("/result_search")}
+                        onPress={() => router.push('/result_search')}
                     >
                         <MaterialIcons name="search" size={18} color="#FFFFFF" />
                         <Text style={styles.findButtonText}>Найти отели</Text>
@@ -96,41 +97,8 @@ export default function SearchScreen() {
                 </View>
             </ScrollView>
 
-            {/* ===== Нижнее меню: три равные колонки на Pressable ===== */}
-            <View style={styles.bottomBar}>
-                <View style={styles.tabs}>
-                    {/* Поиск — активный */}
-                    <Pressable
-                        style={styles.tabItem}
-                        onPress={() => router.push('/result_search')}
-                    >
-                        <View style={styles.activeTabIcon}>
-                            <MaterialIcons name="search" size={20} color="#164CD7" />
-                        </View>
-                        <Text style={styles.activeTabText}>Поиск</Text>
-                    </Pressable>
-
-                    {/* Брони */}
-                    <Pressable style={styles.tabItem} onPress={() => router.push('/bookings')}>
-                        <View style={styles.tabIcon}>
-                            <MaterialIcons name="event" size={20} color="#52617A" />
-                        </View>
-                        <Text style={styles.tabText}>Брони</Text>
-                    </Pressable>
-
-                    {/* Профиль */}
-                    <Pressable style={styles.tabItem} onPress={() => router.push('/profile')}>
-                        <View style={styles.tabIcon}>
-                            <MaterialIcons name="person-outline" size={20} color="#52617A" />
-                        </View>
-                        <Text style={styles.tabText}>Профиль</Text>
-                    </Pressable>
-                </View>
-
-                <View style={styles.homeIndicatorContainer}>
-                    <View style={styles.homeIndicator} />
-                </View>
-            </View>
+            {/* ===== Наше единое нижнее меню ===== */}
+            <BottomNav />
         </View>
     );
 }
@@ -213,36 +181,4 @@ const styles = StyleSheet.create({
         marginTop: 5,
     },
     findButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-
-    // --- Нижнее меню ---
-    bottomBar: {
-        backgroundColor: '#FFFFFF',
-        borderTopWidth: 1,
-        borderTopColor: '#DFE5F0',
-    },
-    tabs: {
-        flexDirection: 'row',
-        paddingHorizontal: 13,
-        paddingTop: 7,
-        paddingBottom: 7,
-    },
-    tabItem: {
-        flex: 1,              // ← теперь работает: Pressable — это View
-        alignItems: 'center',
-        gap: 5,
-    },
-    activeTabIcon: {
-        width: 52, height: 30,
-        backgroundColor: '#EAF0FF',
-        borderRadius: 12,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    tabIcon: {
-        width: 52, height: 30,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    activeTabText: { fontSize: 11, fontWeight: '600', color: '#164CD7' },
-    tabText: { fontSize: 11, fontWeight: '600', color: '#52617A' },
-    homeIndicatorContainer: { height: 21, alignItems: 'center', justifyContent: 'center' },
-    homeIndicator: { width: 108, height: 4, backgroundColor: '#16223B', borderRadius: 8 },
 });
