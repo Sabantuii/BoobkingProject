@@ -1,5 +1,6 @@
 // src/app/make_booking.tsx
 import { useState } from 'react';
+import { sendBookingNotification } from '@/services/notifications';
 import {
     View, Text, Pressable, ScrollView, StyleSheet, TextInput, Alert,
     KeyboardAvoidingView, Platform, Animated,
@@ -77,7 +78,7 @@ export default function MakeBookingScreen() {
     const selectedExtras = EXTRAS.filter(e => extras[e.key]);
     const total = roomTotal + selectedExtras.reduce((sum, e) => sum + e.price, 0);
 
-    const handlePay = () => {
+    const handlePay = async () => {
         if (!name.trim() || !phone.trim()) {
             Alert.alert('Заполните данные', 'Имя и телефон обязательны');
             return;
@@ -86,10 +87,16 @@ export default function MakeBookingScreen() {
             'Оплата (макет)',
             `${BOOKING.hotel}\n${payment === 'card' ? 'Картой' : 'СБП'} · ${formatPrice(total)}`,
             [
-                {text: 'OK', onPress: ()=> router.back()}
+                {
+                    text: 'OK',
+                    onPress: () => {
+                        // уведомление прилетит через 2 сек
+                        sendBookingNotification(BOOKING.hotel, formatPrice(total));
+                        router.back();
+                    },
+                },
             ]
         );
-
     };
 
     return (
