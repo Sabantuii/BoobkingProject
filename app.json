@@ -24,7 +24,10 @@
       },
       "icon": "./assets/images/icon.png",
       "package": "com.anonymous.boobkingapp",
-      "permissions": ["POST_NOTIFICATIONS"]
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "favicon": "./assets/images/favicon.png"

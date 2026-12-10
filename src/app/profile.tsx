@@ -1,68 +1,128 @@
-// src/app/profile.tsx
-import { View, Text, Pressable, ScrollView, StyleSheet, Image } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+    View, Text, Pressable, ScrollView, StyleSheet, Image, TextInput, ActivityIndicator,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
 import { BottomNav } from '@/components/bottom-nav';
-import { useRouter} from "expo-router";
-import { ProfileItem } from '@/components/profile-item';
-
+import { fetchProfile, updateProfile } from '@/services/api';
+import { clearSession } from '@/services/session';
+import type { UserProfile } from '@/types/api';
+import { resolveFileUrl } from '@/constants/api';
+import { errorText } from '@/lib/format';
 
 export default function ProfileScreen() {
+    const [user, setUser] = useState<UserProfile | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [editing, setEditing] = useState(false);
+    const [name, setName] = useState('');
+    const [phone, setPhone] = useState('');
+    const [saving, setSaving] = useState(false);
 
-    const router = useRouter();
+    const load = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const profile = await fetchProfile();
+            setUser(profile);
+            setName(profile.name);
+            setPhone(profile.phoneNumber ?? '');
+        } catch (err) {
+            setError(errorText(err));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(useCallback(() => {
+        void load();
+    }, [load]));
+
+    const save = async () => {
+        if (!name.trim()) {
+            setError('Введите имя');
+            return;
+        }
+        setSaving(true);
+        setError('');
+        try {
+            const updated = await updateProfile({
+                name: name.trim(),
+                phoneNumber: phone.trim(),
+            });
+            setUser(updated);
+            setEditing(false);
+        } catch (err) {
+            setError(errorText(err));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const logout = async () => {
+        await clearSession();
+        router.replace('/login');
+    };
+
+    const avatar = user?.avatarURL
+        ? { uri: resolveFileUrl(user.avatarURL) }
+        : require('../../assets/images/logo_boobking.png');
 
     return (
         <View style={styles.screen}>
-            <ScrollView
-                contentContainerStyle={styles.content}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Шапка */}
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <View style={styles.header}>
                     <Text style={styles.title}>Профиль</Text>
                 </View>
 
-                {/* Карточка пользователя */}
-                <View style={styles.userCard}>
-                    <View style={styles.userInfoRow}>
-                        {/* Заглушка аватара */}
-                        <Image
-                            source={require('../../assets/images/logo_boobking.png')}
-                            style={styles.avatar}
-                        />
-                        <View style={styles.userTexts}>
-                            <Text style={styles.userName}>Анна Смирнова</Text>
-                            <Text style={styles.userEmail}>anna@example.ru</Text>
+                {loading ? <ActivityIndicator color="#164CD7" /> : null}
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                {user ? (
+                    <View style={styles.userCard}>
+                        <View style={styles.userInfoRow}>
+                            <Image source={avatar} style={styles.avatar} />
+                            <View style={styles.userTexts}>
+                                {editing ? (
+                                    <>
+                                        <TextInput style={styles.input} value={name} onChangeText={setName} />
+                                        <TextInput
+                                            style={styles.input}
+                                            value={phone}
+                                            onChangeText={setPhone}
+                                            placeholder="Телефон"
+                                            keyboardType="phone-pad"
+                                        />
+                                    </>
+                                ) : (
+                                    <>
+                                        <Text style={styles.userName}>{user.name}</Text>
+                                        <Text style={styles.userEmail}>{user.email}</Text>
+                                        {user.phoneNumber ? (
+                                            <Text style={styles.userEmail}>{user.phoneNumber}</Text>
+                                        ) : null}
+                                    </>
+                                )}
+                            </View>
                         </View>
+                        <Pressable
+                            style={styles.editButton}
+                            onPress={editing ? save : () => setEditing(true)}
+                            disabled={saving}
+                        >
+                            <Text style={styles.editButtonText}>
+                                {saving ? 'Сохраняем...' : editing ? 'Сохранить' : 'Редактировать профиль'}
+                            </Text>
+                        </Pressable>
                     </View>
+                ) : null}
 
-                    <Pressable style={styles.editButton}>
-                        <Text style={styles.editButtonText}>Редактировать профиль</Text>
-                    </Pressable>
-                </View>
-
-                {/* Меню настроек */}
-                <View style={styles.settingsCard}>
-
-                    <ProfileItem icon="notifications-none" label="Уведомления" />
-                    {/* Линия-делитель */}
-                    <View style={styles.divider} />
-
-                    {/* Мои отзывы */}
-                    <ProfileItem
-                        icon="star-border"
-                        label="Мои отзывы"
-                        onPress={() => router.push('/my_reviews')}
-                    />
-                </View>
-
-                {/* Кнопка Выйти */}
-                <Pressable style={styles.logoutButton}>
+                <Pressable style={styles.logoutButton} onPress={logout}>
                     <MaterialIcons name="logout" size={18} color="#164CD7" />
                     <Text style={styles.logoutText}>Выйти</Text>
                 </Pressable>
             </ScrollView>
-
-            {/* Нижнее меню */}
             <BottomNav />
         </View>
     );
@@ -71,72 +131,29 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: '#F7F8FB' },
     content: { paddingHorizontal: 20, paddingTop: 52, paddingBottom: 20, gap: 13 },
-
-    // --- Шапка ---
     header: { marginBottom: 4 },
     title: { fontSize: 18, fontWeight: '700', color: '#142139' },
-
-    // --- Карточка пользователя ---
+    error: { color: '#DC2626' },
     userCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 17,
-        borderWidth: 1,
-        borderColor: '#DFE5F0',
-        padding: 15,
-        gap: 13,
+        backgroundColor: '#FFFFFF', borderRadius: 17, borderWidth: 1,
+        borderColor: '#DFE5F0', padding: 15, gap: 13,
     },
     userInfoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     avatar: { width: 57, height: 57, borderRadius: 29 },
-    userTexts: { flex: 1, gap: 3 },
+    userTexts: { flex: 1, gap: 6 },
     userName: { fontSize: 18, fontWeight: '700', color: '#142139' },
-    userEmail: { fontSize: 13, fontWeight: '400', color: '#52617A' },
-
+    userEmail: { fontSize: 13, color: '#52617A' },
+    input: {
+        backgroundColor: '#F7F8FC', borderRadius: 10, paddingHorizontal: 10, height: 40, color: '#142139',
+    },
     editButton: {
-        backgroundColor: '#EAF0FF',
-        borderRadius: 13,
-        height: 38,
-        alignItems: 'center',
-        justifyContent: 'center',
+        backgroundColor: '#EAF0FF', borderRadius: 13, height: 38,
+        alignItems: 'center', justifyContent: 'center',
     },
     editButtonText: { color: '#164CD7', fontSize: 12, fontWeight: '600' },
-
-    // --- Меню настроек ---
-    settingsCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 17,
-        borderWidth: 1,
-        borderColor: '#DFE5F0',
-        paddingHorizontal: 12,
-        paddingVertical: 1,
-    },
-    menuItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 12,
-        gap: 10,
-    },
-    iconBox: {
-        width: 34, height: 34,
-        backgroundColor: '#EAF0FF',
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    menuLabel: { flex: 1, fontSize: 13, fontWeight: '600', color: '#142139' },
-    divider: { height: 1, backgroundColor: '#DFE5F0' },
-
-    // --- Кнопка выхода ---
     logoutButton: {
-        flexDirection: 'row',
-        backgroundColor: '#FFFFFF',
-        borderRadius: 13,
-        borderWidth: 1,
-        borderColor: '#DFE5F0',
-        height: 46,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        marginTop: 4,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+        backgroundColor: '#FFFFFF', borderRadius: 17, borderWidth: 1, borderColor: '#DFE5F0', height: 48,
     },
-    logoutText: { color: '#164CD7', fontSize: 14, fontWeight: '600' },
+    logoutText: { color: '#164CD7', fontSize: 15, fontWeight: '600' },
 });

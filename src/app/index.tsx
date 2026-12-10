@@ -1,13 +1,17 @@
-// src/app/index.tsx
 import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
-
+import { hasSession } from '@/services/session';
 
 export default function HomeScreen() {
-    // Сразу переходим на экран регистрации при запуске
     useEffect(() => {
-        router.replace('/registration');
+        hasSession()
+            .then(signedIn => {
+                router.replace(signedIn ? '/search_hostel' : '/registration');
+            })
+            .catch(() => {
+                router.replace('/registration');
+            });
     }, []);
 
     return (

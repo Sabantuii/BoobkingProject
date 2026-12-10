@@ -1,68 +1,63 @@
-// src/hooks/use-registration.ts
 import { useState } from 'react';
-import type { RegistrationForm, RegistrationErrors } from '@/types/auth';
+import { router } from 'expo-router';
+import { register } from '@/services/api';
+import type { RegistrationErrors, RegistrationForm } from '@/types/auth';
+import { errorText } from '@/lib/format';
 
-// Начальное состояние формы
 const initialForm: RegistrationForm = {
-    login: '',
     email: '',
     password: '',
-    fio: '',
-    housingType: 'hotel',
-    wifi: true,
-    parking: false,
+    name: '',
+    phoneNumber: '',
 };
 
 export function useRegistration() {
-    // ================================================================
-    // useState — локальное состояние компонента.
-    // Каждый раз при вызове setX компонент перерисовывается.
-    // Аналог Compose: var login by remember { mutableStateOf("") }
-    // ================================================================
     const [form, setForm] = useState<RegistrationForm>(initialForm);
     const [errors, setErrors] = useState<RegistrationErrors>({});
     const [isLoading, setIsLoading] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
-    // Сеттеры для каждого поля (вызываются из onChangeText в TextInput)
-    const setLogin = (value: string) => setForm(prev => ({ ...prev, login: value }));
     const setEmail = (value: string) => setForm(prev => ({ ...prev, email: value }));
     const setPassword = (value: string) => setForm(prev => ({ ...prev, password: value }));
-    const setFio = (value: string) => setForm(prev => ({ ...prev, fio: value }));
+    const setName = (value: string) => setForm(prev => ({ ...prev, name: value }));
+    const setPhoneNumber = (value: string) => setForm(prev => ({ ...prev, phoneNumber: value }));
 
-
-    // ================================================================
-    // handleSubmit — аналог onClick на кнопке "Зарегистрироваться"
-    // ================================================================
-    const handleSubmit = () => {
-        // Простая валидация (без БД, только проверка полей)
+    const handleSubmit = async () => {
         const newErrors: RegistrationErrors = {};
-
-        if (!form.login.trim()) newErrors.login = 'Введите логин';
-        if (!form.email.trim()) newErrors.email = 'Введите email или телефон';
+        if (!form.email.trim()) newErrors.email = 'Введите email';
         if (form.password.length < 8) newErrors.password = 'Не менее 8 символов';
-        if (!form.fio.trim()) newErrors.fio = 'Введите ФИО';
+        if (!form.name.trim()) newErrors.name = 'Введите ФИО';
+        if (form.phoneNumber.trim().length > 16) newErrors.phoneNumber = 'Не длиннее 16 символов';
 
         setErrors(newErrors);
+        setSubmitError('');
+        if (Object.keys(newErrors).length > 0) return;
 
-        // Если ошибок нет — имитируем регистрацию (alert вместо API)
-        if (Object.keys(newErrors).length === 0) {
-            setIsLoading(true);
-            setTimeout(() => {
-                setIsLoading(false);
-                alert(`Регистрация (макет):\nЛогин: ${form.login}\nEmail: ${form.email}\nТип жилья: ${form.housingType}`);
-            }, 800);
+        setIsLoading(true);
+        try {
+            await register({
+                email: form.email.trim(),
+                password: form.password,
+                name: form.name.trim(),
+                phoneNumber: form.phoneNumber.trim() || undefined,
+            });
+            router.replace('/search_hostel');
+        } catch (error) {
+            setSubmitError(errorText(error));
+        } finally {
+            setIsLoading(false);
         }
     };
 
-    // Возвращаем всё, что нужно экрану (как expose в ViewModel)
     return {
         form,
         errors,
         isLoading,
-        setLogin,
+        submitError,
         setEmail,
         setPassword,
-        setFio,
+        setName,
+        setPhoneNumber,
         handleSubmit,
     };
 }

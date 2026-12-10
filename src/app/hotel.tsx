@@ -1,49 +1,58 @@
-// src/app/hotel.tsx
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { RatingBadge } from '@/components/rating-badge';
 import { RoomCard } from '@/components/room-card';
 import { PhotoCarousel } from '@/components/photo-carousel';
-import { PrimaryButton } from "@/components/primary-button";
-import {push} from "expo-router/build/global-state/router";
-
-const PHOTOS = [
-    require('../../assets/images/hostel1.png'),
-    require('../../assets/images/hostel2.png'),
-    require('../../assets/images/hostel1.png'), // 3-е фото, как просил
-];
-
-const ROOMS = [
-    {
-        id: 1,
-        title: 'Стандарт',
-        description: '2 гостя · 20 м² · двуспальная кровать',
-        price: 6400,
-        image: require('../../assets/images/hostel1.png'),
-    },
-    {
-        id: 2,
-        title: 'Делюкс с видом',
-        description: '2 гостя · 28 м² · вид на набережную',
-        price: 8200,
-        image: require('../../assets/images/hostel2.png'),
-    },
-];
-
-
+import { fetchHotel, fetchHotelReviews, fetchRooms } from '@/services/api';
+import type { HotelDetail, Review, RoomCategory } from '@/types/api';
+import { resolveFileUrl } from '@/constants/api';
+import { errorText, formatStay, guestsLabel, routeParam } from '@/lib/format';
 
 export default function HotelScreen() {
     const router = useRouter();
+    const params = useLocalSearchParams<{ id?: string; dateIn?: string; dateOut?: string; guests?: string }>();
+    const id = routeParam(params.id);
+    const dateIn = routeParam(params.dateIn);
+    const dateOut = routeParam(params.dateOut);
+    const guests = Number(routeParam(params.guests)) || 1;
+
+    const [hotel, setHotel] = useState<HotelDetail | null>(null);
+    const [rooms, setRooms] = useState<RoomCategory[]>([]);
+    const [reviews, setReviews] = useState<Review[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        if (!id) return;
+        let active = true;
+        Promise.all([fetchHotel(id), fetchRooms(id), fetchHotelReviews(id)])
+            .then(([detail, roomList, reviewList]) => {
+                if (!active) return;
+                setHotel(detail);
+                setRooms(roomList);
+                setReviews(reviewList);
+            })
+            .catch(err => {
+                if (active) setError(errorText(err));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [id]);
+
+    const photos = hotel?.photos.length
+        ? hotel.photos.map(photo => ({ uri: resolveFileUrl(photo.url) }))
+        : [require('../../assets/images/hostel1.png')];
+    const average = hotel?.reviewsAverage;
 
     return (
         <View style={styles.screen}>
-            <ScrollView
-                style={styles.scrollView}
-                contentContainerStyle={styles.scrollContent}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Шапка: стрелка назад + заголовок */}
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                 <View style={styles.header}>
                     <Pressable style={styles.backBtn} onPress={() => router.back()}>
                         <MaterialIcons name="arrow-back" size={20} color="#142139" />
@@ -51,123 +60,132 @@ export default function HotelScreen() {
                     <Text style={styles.headerTitle}>Об отеле</Text>
                 </View>
 
-                {/* Карусель фото */}
-                <PhotoCarousel images={PHOTOS} />
+                {loading && id ? <ActivityIndicator color="#164CD7" /> : null}
+                {!id ? <Text style={styles.error}>Отель не выбран</Text> : null}
+                {error ? <Text style={styles.error}>{error}</Text> : null}
 
-                {/* Информация об отеле */}
-                <View style={styles.infoBlock}>
-                    <View style={styles.titleRow}>
-                        <Text style={styles.hotelName}>Отель «Тихая Нева»</Text>
-                        <RatingBadge value={9.2} />
-                    </View>
+                {hotel ? (
+                    <>
+                        <PhotoCarousel images={photos} />
+                        <View style={styles.infoBlock}>
+                            <View style={styles.titleRow}>
+                                <Text style={styles.hotelName}>{hotel.name}</Text>
+                                <RatingBadge value={hotel.rating} />
+                            </View>
+                            <View style={styles.addressRow}>
+                                <MaterialIcons name="location-on" size={15} color="#65748D" />
+                                <Text style={styles.address}>
+                                    {hotel.city?.city ? `${hotel.city.city}, ` : ''}{hotel.address}
+                                </Text>
+                            </View>
+                            <Text style={styles.description}>{hotel.description}</Text>
+                            {hotel.features.length > 0 ? (
+                                <Text style={styles.features}>
+                                    {hotel.features.map(feature => feature.title).join(' · ')}
+                                </Text>
+                            ) : null}
+                        </View>
 
-                    <View style={styles.addressRow}>
-                        <MaterialIcons name="location-on" size={15} color="#65748D" />
-                        <Text style={styles.address}>Санкт-Петербург, наб. реки Фонтанки, 24</Text>
-                    </View>
+                        <View style={styles.roomsBlock}>
+                            <Text style={styles.sectionTitle}>Доступные номера</Text>
+                            {rooms
+                                .filter(room => room.capacity >= guests)
+                                .map(room => (
+                                    <RoomCard
+                                        key={room.id}
+                                        title={room.title}
+                                        capacity={room.capacity}
+                                        price={room.price}
+                                        onSelect={() => router.push({
+                                            pathname: '/make_booking',
+                                            params: {
+                                                hotelId: hotel.id,
+                                                roomTypeId: room.id,
+                                                hotelName: hotel.name,
+                                                roomTitle: room.title,
+                                                dateIn,
+                                                dateOut,
+                                                guests: String(guests),
+                                            },
+                                        })}
+                                    />
+                                ))}
+                            {rooms.filter(room => room.capacity >= guests).length === 0 ? (
+                                <Text style={styles.muted}>Нет категорий на {guestsLabel(guests)}</Text>
+                            ) : null}
+                        </View>
 
-                    <Text style={styles.description}>
-                        Тихий бутик-отель на набережной, в десяти минутах пешком от Невского проспекта.
-                    </Text>
+                        <View style={styles.reviewsCard}>
+                            <View style={styles.reviewsHeader}>
+                                <Text style={styles.reviewsTitle}>Отзывы гостей</Text>
+                                {average != null ? <RatingBadge value={average} /> : null}
+                            </View>
+                            {reviews.length === 0 ? (
+                                <Text style={styles.muted}>Отзывов пока нет</Text>
+                            ) : reviews.map(review => (
+                                <View key={review.id} style={styles.reviewItem}>
+                                    <Text style={styles.quote}>
+                                        {review.text ? `«${review.text}»` : 'Без комментария'}
+                                    </Text>
+                                    <Text style={styles.author}>
+                                        {review.userName} · {review.rating} из 6
+                                    </Text>
+                                </View>
+                            ))}
+                            <Pressable
+                                style={styles.allReviewsBtn}
+                                onPress={() => router.push({
+                                    pathname: '/new_review',
+                                    params: { hotelId: hotel.id, hotelName: hotel.name },
+                                })}
+                            >
+                                <Text style={styles.allReviewsText}>Написать отзыв</Text>
+                            </Pressable>
+                        </View>
 
-                </View>
-
-                {/* Доступные номера */}
-                <View style={styles.roomsBlock}>
-                    <Text style={styles.sectionTitle}>Доступные номера</Text>
-                    {ROOMS.map(room => (
-                        <RoomCard
-                            key={room.id}
-                            image={room.image}
-                            title={room.title}
-                            description={room.description}
-                            price={room.price}
-                            onSelect={() => router.push('/booking')} // позже сделаем экран брони
-                        />
-                    ))}
-                </View>
-
-                {/* Отзывы */}
-                <View style={styles.reviewsCard}>
-                    <View style={styles.reviewsHeader}>
-                        <Text style={styles.reviewsTitle}>Отзывы гостей</Text>
-                        <RatingBadge value={9.2} />
-                    </View>
-                    <Text style={styles.quote}>
-                        «Номер тихий и уютный, а до центра легко дойти пешком.»
-                    </Text>
-                    <Text style={styles.author}>Мария · май 2026</Text>
-                    <Pressable style={styles.allReviewsBtn}>
-                        <Text style={styles.allReviewsText}>Смотреть все отзывы</Text>
-                    </Pressable>
-                </View>
-
-                <PrimaryButton
-                    title={"Забронировать"}
-                    onPress={() => router.push("/make_booking")}
-                />
+                        {dateIn && dateOut ? (
+                            <Text style={styles.stay}>{formatStay(dateIn, dateOut)} · {guestsLabel(guests)}</Text>
+                        ) : null}
+                    </>
+                ) : null}
             </ScrollView>
-
-            {/* Home indicator */}
-            <View style={styles.homeIndicatorContainer}>
-                <View style={styles.homeIndicator} />
-            </View>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: '#F7F8FB' },
-    scrollView: { flex: 1 },
-    scrollContent: { paddingHorizontal: 20, paddingTop: 52, paddingBottom: 20, gap: 13 },
-
-    // --- Шапка ---
+    scrollContent: { paddingHorizontal: 20, paddingTop: 52, paddingBottom: 32, gap: 13 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     backBtn: {
-        width: 36, height: 36,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 12,
+        width: 36, height: 36, backgroundColor: '#FFFFFF', borderRadius: 12,
         alignItems: 'center', justifyContent: 'center',
     },
     headerTitle: { fontSize: 18, fontWeight: '700', color: '#142139' },
-
-    // --- Инфо ---
+    error: { color: '#DC2626' },
     infoBlock: { gap: 7 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     hotelName: { flex: 1, fontSize: 23, fontWeight: '700', color: '#142139' },
     addressRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    address: { flex: 1, fontSize: 12, fontWeight: '400', color: '#52617A' },
-    description: { fontSize: 13, fontWeight: '400', color: '#52617A', lineHeight: 17 },
-    chipsRow: { flexDirection: 'row', gap: 7 },
-
-    // --- Номера ---
+    address: { flex: 1, fontSize: 12, color: '#52617A' },
+    description: { fontSize: 13, color: '#52617A', lineHeight: 17 },
+    features: { fontSize: 12, color: '#142139', lineHeight: 18 },
     roomsBlock: { gap: 9 },
     sectionTitle: { fontSize: 18, fontWeight: '700', color: '#142139' },
-
-    // --- Отзывы ---
+    muted: { fontSize: 13, color: '#52617A' },
     reviewsCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 17,
-        borderWidth: 1,
-        borderColor: '#DFE5F0',
-        padding: 15,
-        gap: 7,
+        backgroundColor: '#FFFFFF', borderRadius: 17, borderWidth: 1,
+        borderColor: '#DFE5F0', padding: 15, gap: 10,
     },
-    reviewsHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    reviewsTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: '#142139' },
-    quote: { fontSize: 13, fontWeight: '400', color: '#52617A', lineHeight: 17 },
-    author: { fontSize: 11, fontWeight: '500', color: '#65748D' },
+    reviewsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    reviewsTitle: { fontSize: 16, fontWeight: '700', color: '#142139' },
+    reviewItem: { gap: 4 },
+    quote: { fontSize: 13, color: '#142139', lineHeight: 18 },
+    author: { fontSize: 12, color: '#52617A' },
     allReviewsBtn: {
-        backgroundColor: '#EAF0FF',
-        borderRadius: 13,
-        height: 36,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 2,
+        backgroundColor: '#EAF0FF', borderRadius: 13, height: 38,
+        alignItems: 'center', justifyContent: 'center',
     },
     allReviewsText: { color: '#164CD7', fontSize: 12, fontWeight: '600' },
-
-    // --- Home indicator ---
-    homeIndicatorContainer: { height: 21, alignItems: 'center', justifyContent: 'center' },
-    homeIndicator: { width: 108, height: 4, backgroundColor: '#16223B', borderRadius: 8 },
+    stay: { fontSize: 13, color: '#52617A' },
 });

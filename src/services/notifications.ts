@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 Notifications.setNotificationHandler({
@@ -20,7 +21,7 @@ export async function initNotifications(): Promise<boolean> {
         try {
             await Notifications.setNotificationChannelAsync('bookings', {
                 name: 'Бронирования',
-                importance: Notifications.AndroidImportance.HIGH,
+                importance: AndroidImportance.HIGH,
                 sound: 'default',
                 vibrationPattern: [0, 250, 250, 250],
                 lightColor: '#164CD7',
@@ -38,7 +39,7 @@ export async function sendBookingNotification(hotel: string, total: string) {
         content: {
             title: 'Бронь подтверждена ✅',
             body: `${hotel} · ${total}`,
-            data: { screen: '/bookings' },
+            data: { screen: '/booking' },
             sound: 'default',
         },
         trigger: {
