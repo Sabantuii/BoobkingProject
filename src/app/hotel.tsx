@@ -100,6 +100,9 @@ export default function HotelScreen() {
                     <Pressable style={styles.allReviewsBtn}>
                         <Text style={styles.allReviewsText}>Смотреть все отзывы</Text>
                     </Pressable>
+                    <PrimaryButton
+                        title={"Оставить отзыв"}
+                        onPress={() => router.push('/new_review')}/>
                 </View>
 
                 <PrimaryButton
